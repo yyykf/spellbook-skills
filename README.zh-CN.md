@@ -9,10 +9,11 @@
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-c65c54">
   <img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-16a394">
   <img alt="GitHub Copilot CLI plugin" src="https://img.shields.io/badge/GitHub%20Copilot%20CLI-plugin-5578ff">
+  <img alt="Pi package" src="https://img.shields.io/badge/Pi-package-6366F1">
   <img alt="Skills 10" src="https://img.shields.io/badge/skills-10-111820">
 </p>
 
-面向日常工作流的个人技能仓库，提供 Claude Code、GitHub Copilot CLI 与 Codex 插件配置。
+面向日常工作流的个人技能仓库，提供 Claude Code、GitHub Copilot CLI、Codex 插件与 Pi package 配置。
 
 [English README](./README.md)
 
@@ -29,6 +30,7 @@ Spellbook Skills 是一组面向日常开发工作流的 Agent 技能集合，�
 - Claude Code v1.0.33+
 - GitHub Copilot CLI（用于 Copilot 插件、skill 与 agent）
 - Codex CLI（用于 Codex 插件与 Codex agent role）
+- Pi CLI（用于 Pi package、skill 与 extension）
 
 ## 安装到 Claude Code
 
@@ -120,6 +122,24 @@ Windows 本地仓库里也提供了 `scripts/install-codex-agents.cmd` 和 `scri
 
 默认不会覆盖已有文件；需要覆盖时使用 `--force` 或 `-Force`。
 
+## 安装到 Pi
+
+一条命令安装整个 package（skills + Project Context extension）：
+
+```bash
+pi install git:github.com/yyykf/spellbook-skills
+```
+
+本地 checkout 也可以直接安装本地路径（不复制，git pull 后自动跟随）：
+
+```bash
+pi install /path/to/spellbook-skills
+```
+
+Pi 会加载 `package.json` 的 `pi` manifest 中声明的 `skills/` 目录与 `extensions/pi/project-context.ts` extension。后者会在会话启动与 compact 后注入 `.project_context/` 项目记忆库约定（详见下方 [Project Context Hook](#project-context-hook项目记忆库) 一节）。
+
+如果你之前在 `~/.pi/agent/settings.json` 的 `skills` 数组里手动指向过本仓库的本地 checkout，安装 package 后可以移除该条目。
+
 ## 使用
 
 安装后，技能以插件名作为命名空间：
@@ -149,6 +169,7 @@ Windows 本地仓库里也提供了 `scripts/install-codex-agents.cmd` 和 `scri
 
 - **Claude Code**：启用插件即自动生效，子代理启动也会注入，无需安装。
 - **Codex 0.137.0+**：启用插件后自动加载插件内 `hooks/hooks.json`，子代理启动也会注入；首次需在 Codex 中跑一次 `/hooks` 信任该 hook。
+- **Pi**：随 package 自带 —— `extensions/pi/project-context.ts` extension 会在会话启动与 compact 后注入规则，主会话与子代理会话都生效；执行 `pi install` 即可，无需额外安装。
 - **Copilot / 旧 Codex fallback**：安装脚本默认只写 Copilot personal instructions；旧 Codex 或明确需要 `~/.codex/hooks.json` 固定安装时，显式选择 fallback target。无需 clone 仓库：
 
   ```bash

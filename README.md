@@ -9,10 +9,11 @@
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-c65c54">
   <img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-16a394">
   <img alt="GitHub Copilot CLI plugin" src="https://img.shields.io/badge/GitHub%20Copilot%20CLI-plugin-5578ff">
+  <img alt="Pi package" src="https://img.shields.io/badge/Pi-package-6366F1">
   <img alt="Skills 10" src="https://img.shields.io/badge/skills-10-111820">
 </p>
 
-Personal skills library for daily workflows, packaged as Claude Code, GitHub Copilot CLI, and Codex plugins.
+Personal skills library for daily workflows, packaged as Claude Code, GitHub Copilot CLI, Codex plugins, and a Pi package.
 
 [中文说明](./README.zh-CN.md)
 
@@ -29,6 +30,7 @@ Spellbook Skills is a collection of agent skills for daily development workflows
 - Claude Code v1.0.33+
 - GitHub Copilot CLI for Copilot plugin, skill, and agent usage
 - Codex CLI for Codex plugin and Codex agent role usage
+- Pi CLI for Pi package, skill, and extension usage
 
 ## Install For Claude Code
 
@@ -120,6 +122,24 @@ The installer writes namespaced Codex roles under `agents/spellbook`:
 
 It does not overwrite existing files unless `--force` or `-Force` is provided.
 
+## Install For Pi
+
+Install the whole package (skills + Project Context extension) with a single command:
+
+```bash
+pi install git:github.com/yyykf/spellbook-skills
+```
+
+Or, from a local checkout, use the local path (no copy, updates follow git pull):
+
+```bash
+pi install /path/to/spellbook-skills
+```
+
+Pi loads the package's `skills/` directory and the `extensions/pi/project-context.ts` extension declared in `package.json` (`pi` manifest). The extension injects the `.project_context/` project-memory conventions at session start and after compaction — see the [Project Context Hook](#project-context-hook) section below.
+
+If you previously configured the `skills` array in `~/.pi/agent/settings.json` to point at a local checkout of this repo, you can remove that entry after installing the package.
+
 ## Usage
 
 After installation, skills are namespaced by the plugin name:
@@ -149,6 +169,7 @@ An **optional** SessionStart/SubagentStart hook that injects framework-agnostic 
 
 - **Claude Code**: works automatically once the plugin is enabled, including subagent starts — nothing to install.
 - **Codex 0.137.0+**: auto-loads this plugin's `hooks/hooks.json` once the plugin is enabled, including subagent starts. Run `/hooks` once in Codex to trust it.
+- **Pi**: comes with the package — the `extensions/pi/project-context.ts` extension injects the rules at session start and after compaction, in the main session and in sub-agent sessions alike. Nothing to install beyond `pi install`.
 - **Copilot / older Codex fallback**: the installer defaults to Copilot personal instructions only; older Codex releases, or setups that explicitly want `~/.codex/hooks.json`, should opt into the fallback target. No clone required:
 
   ```bash
