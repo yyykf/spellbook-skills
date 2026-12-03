@@ -18,6 +18,10 @@ Install and enable this plugin. Codex 0.137.0+ auto-discovers the plugin-bundled
 
 > **⚠️ Codex requires first-time trust**: after enabling the plugin, start Codex and run `/hooks` once to review and trust this plugin hook. This is Codex's security gate and cannot be pre-trusted by a plugin or script.
 
+### Pi ✅ automatic (via package)
+
+`pi install` the package and the hook works: `extensions/pi/project-context.ts` listens on `session_start` (fires for main sessions and sub-agent sessions — pi-subagents calls `bindExtensions()` so `session_start` fires in every child) and on `session_compact` (rules re-injected after compaction). The rules are injected as a hidden `custom_message` entry (`display: false`), so they participate in the LLM context without cluttering the TUI. Injection is idempotent across `/reload` and session resume. The rules file is resolved relative to the extension (`../../hooks/project-context.md`), which works both from a local checkout and from a `pi install` clone; override the path with `SPELLBOOK_PROJECT_CONTEXT_FILE` if needed.
+
 ### Copilot ⚙️ install once (optional)
 
 Copilot's hook still has a compaction gap, so the installer writes the rules into personal instructions. This is an optional enhancement; skip it if you only want the plugin skills.
@@ -84,6 +88,7 @@ What `install` does:
 - **Why Codex usually no longer needs manual install**: verified (codex-cli 0.137.0, 2026-06-08) that Codex auto-discovers `hooks/hooks.json` inside installed, enabled plugin bundles and lists it as `source=plugin`; first-time status is `untrusted`, so `/hooks` must trust it once. The older codex-cli 0.136.0 conclusion is stale; defer to actual runtime behavior on the target machine when expanding platform support.
 - **Why SubagentStart is explicit**: subagents use a separate lifecycle event instead of relying on the main SessionStart hook. The same script is registered for both events and returns the matching `hookSpecificOutput.hookEventName`, so the context is injected into the right conversation scope.
 - **Why Copilot uses instructions instead of a hook**: Copilot's `sessionStart` hook has no post-compaction re-injection (only `preCompact`), so rules are lost after compaction; whereas `~/.copilot/copilot-instructions.md` (personal scope, highest priority) is injected as persistent instructions, unaffected by compaction.
+- **Why Pi uses an extension instead of hooks.json**: Pi has no hooks mechanism — lifecycle integration is done with TypeScript extensions. `session_start` maps to SessionStart (verified against the extension event table), and `session_compact` covers the `compact` matcher; both fire in sub-agent sessions too (pi-subagents binds extensions per child session).
 
 ## Compaction behavior
 
@@ -91,4 +96,5 @@ What `install` does:
 |---|---|
 | Claude Code | ✅ hook matcher includes `compact`, auto re-injected |
 | Codex | ✅ hook matcher includes `compact`; source supports SessionStart after compaction, but still verify once with `/compact` in a long release-gate session |
+| Pi | ✅ `session_compact` re-injects the rules after compaction |
 | Copilot | ✅ uses instructions (compaction-proof), avoids the hook's compaction gap |

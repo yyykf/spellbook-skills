@@ -1,7 +1,8 @@
 {
   "files": [
     { "path": ".codex-plugin/plugin.json", "field": "version" },
-    { "path": ".claude-plugin/plugin.json", "field": "version" }
+    { "path": ".claude-plugin/plugin.json", "field": "version" },
+    { "path": "package.json", "field": "version" }
   ],
   "audit": {
     "exclude": [

@@ -18,13 +18,16 @@ Personal skills library for daily engineering workflows, packaged for multiple c
 |---|---|---|
 | Claude Code | `.claude-plugin/plugin.json` | Semver required; kept aligned with Codex manifest |
 | Codex | `.codex-plugin/plugin.json` | Semver required; kept aligned with Claude manifest |
+| Pi | `package.json` (`pi` manifest) | Semver required; kept aligned with Claude/Codex manifests |
 
 ## Repository Layout
 
 ```
 skills/            All skills (one directory per skill, loaded via plugin.json "skills" field)
 agents/            Shared sub-agents (e.g. code-reuse-reviewer.md, loaded via "agents" field)
-scripts/           Tooling (bump-version.sh)
+extensions/pi/     Pi extension (project-context.ts — Pi's counterpart of hooks/hooks.json)
+scripts/           Tooling (bump-version.sh, install-*.sh installers)
+package.json       Pi package manifest ("pi" field: skills + extensions)
 .claude-plugin/    Claude Code plugin manifest + marketplace config
 .codex-plugin/     Codex plugin manifest
 ```

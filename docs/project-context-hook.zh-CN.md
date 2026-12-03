@@ -18,6 +18,10 @@
 
 > **⚠️ Codex 首次需信任**：启动 Codex 后跑一次 `/hooks` 审核并信任本插件 hook（一次即可）。这是 Codex 的安全门控，无法由插件或脚本预信任。
 
+### Pi ✅ 自动生效（随 package）
+
+`pi install` 后即生效：`extensions/pi/project-context.ts` 监听 `session_start`（主会话与子代理会话都会触发——pi-subagents 会调用 `bindExtensions()` 让每个子会话都触发 `session_start`）和 `session_compact`（compact 后重注入规则）。规则以隐藏的 `custom_message` 条目（`display: false`）注入，进 LLM 上下文但不污染 TUI；`/reload` 与会话恢复时幂等（不重复注入）。规则文件相对 extension 解析（`../../hooks/project-context.md`），本地 checkout 与 `pi install` 克隆场景都成立；必要时可用环境变量 `SPELLBOOK_PROJECT_CONTEXT_FILE` 覆盖路径。
+
 ### Copilot ⚙️ 安装一次（可选）
 
 Copilot 的 hook 仍有 compact 缺陷——用安装脚本把规则写入 personal instructions。这是可选增强；只想用插件 skills 可跳过。
@@ -84,6 +88,7 @@ Windows 本地 checkout 下，`scripts/install-project-context-hook.cmd` / `.bat
 - **Codex 为什么通常不再需要手动 install**：实测（codex-cli 0.137.0，2026-06-08）Codex 会自动发现已安装、已启用插件包内的 `hooks/hooks.json`，并把它列为 `source=plugin`；首次状态为 `untrusted`，需 `/hooks` 信任一次。旧结论（codex-cli 0.136.0）已过期；扩平台时仍以目标机器实际行为为准。
 - **为什么显式配置 SubagentStart**：子代理使用独立生命周期事件，不依赖主会话的 SessionStart hook。这里把同一个脚本同时注册到两个事件，并让脚本返回匹配的 `hookSpecificOutput.hookEventName`，确保上下文注入到正确的会话范围。
 - **Copilot 为什么用 instructions 而非 hook**：Copilot 的 `sessionStart` hook 没有 compact 后重注入机制（只有 `preCompact`），压缩后规则会丢；而 `~/.copilot/copilot-instructions.md`（personal 级、优先级最高）作为持久指令注入，不受 compact 影响，更可靠。
+- **Pi 为什么用 extension 而非 hooks.json**：Pi 没有 hook 机制，生命周期集成靠 TypeScript extension。`session_start` 对应 SessionStart（已对照 extension 事件表核实），`session_compact` 覆盖 `compact` matcher；两者在子代理会话同样触发（pi-subagents 每个子会话都会 bind extensions）。
 
 ## compact（上下文压缩）行为
 
@@ -91,4 +96,5 @@ Windows 本地 checkout 下，`scripts/install-project-context-hook.cmd` / `.bat
 |---|---|
 | Claude Code | ✅ hook matcher 含 `compact`，压缩后自动重注入 |
 | Codex | ✅ hook matcher 含 `compact`；源码支持 compact 后触发 SessionStart，发布前仍建议真实长会话 `/compact` 验证一次 |
+| Pi | ✅ `session_compact` 压缩后自动重注入 |
 | Copilot | ✅ 用 instructions（不受 compact 影响），已规避 hook 的 compact 缺陷 |

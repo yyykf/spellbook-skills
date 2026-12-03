@@ -3,6 +3,7 @@
 .project_context/
 .claude/
 tests/
+extensions/
 __pycache__/
 *.pyc
 .DS_Store
