@@ -2,6 +2,7 @@
   "files": [
     { "path": ".codex-plugin/plugin.json", "field": "version" },
     { "path": ".claude-plugin/plugin.json", "field": "version" },
+    { "path": ".antigravity-plugin/plugin.json", "field": "version" },
     { "path": "package.json", "field": "version" }
   ],
   "audit": {
@@ -9,6 +10,8 @@
       "CHANGELOG.md",
       "node_modules",
       ".git",
+      ".tmp",
+      ".worktrees",
       ".version-bump.json",
       "scripts/bump-version.sh",
       ".project_context"

@@ -1,25 +1,26 @@
 # Spellbook Skills
 
 <p align="center">
-  <img src="./assets/banner.png" alt="Spellbook Skills - reusable skills, hooks, TDD workflows, and reviewer agents for daily engineering workflows" width="100%">
+  <img src="./assets/banner.png" alt="Spellbook Skills - reusable skills, hooks, TDD workflows, and parallel review workflows for daily engineering" width="100%">
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-c99a43"></a>
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-c65c54">
+  <img alt="Antigravity plugin" src="https://img.shields.io/badge/Antigravity-plugin-4285F4">
   <img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-16a394">
   <img alt="GitHub Copilot CLI plugin" src="https://img.shields.io/badge/GitHub%20Copilot%20CLI-plugin-5578ff">
   <img alt="Pi package" src="https://img.shields.io/badge/Pi-package-6366F1">
   <img alt="Skills 10" src="https://img.shields.io/badge/skills-10-111820">
 </p>
 
-面向日常工作流的个人技能仓库，提供 Claude Code、GitHub Copilot CLI、Codex 插件与 Pi package 配置。
+面向日常工作流的个人技能仓库，提供 Claude Code、Google Antigravity、GitHub Copilot CLI、Codex 插件与 Pi package 配置。
 
 [English README](./README.md)
 
 ## 概览
 
-Spellbook Skills 是一组面向日常开发工作流的 Agent 技能集合，涵盖测试驱动开发、git worktree、代码审查、API 查询、DDD 架构指导等方面。此外还提供 **Project Context Hook**，在主会话和子代理启动时向 Agent 注入框架无关的项目记忆库约定（详见下方 [Project Context Hook](#project-context-hook项目记忆库) 一节）。
+Spellbook Skills 是一组面向日常开发工作流的 Agent 技能集合，涵盖测试驱动开发、git worktree、并行代码审查清理、API 查询、DDD 架构指导等方面。此外还提供 **Project Context** 规则注入能力，在各支持平台上为 Agent 注入框架无关的 `.project_context/` 项目记忆库约定（详见下方 [Project Context Hook](#project-context-hook项目记忆库) 一节）。
 
 <p align="center">
   <img src="./assets/workflow.png" alt="Spellbook Skills workflow coverage across TDD loops, git flow, review loops, YApi docs, Java DDD, Project Context Hook, and AGENTS.md" width="100%">
@@ -28,8 +29,9 @@ Spellbook Skills 是一组面向日常开发工作流的 Agent 技能集合，�
 ## 依赖
 
 - Claude Code v1.0.33+
-- GitHub Copilot CLI（用于 Copilot 插件、skill 与 agent）
-- Codex CLI（用于 Codex 插件与 Codex agent role）
+- Google Antigravity（`agy` CLI 或 Antigravity App，用于 Antigravity 插件、skill 与常驻规则）
+- GitHub Copilot CLI（用于 Copilot 插件与 skill）
+- Codex CLI（用于 Codex 插件与 skill）
 - Pi CLI（用于 Pi package、skill 与 extension）
 
 ## 安装到 Claude Code
@@ -51,9 +53,31 @@ claude plugin install spellbook-skills@spellbook-marketplace --scope user
 
 市场名称是 `spellbook-marketplace`，由 `.claude-plugin/marketplace.json` 声明。
 
+## 安装到 Antigravity
+
+一条命令直接从 GitHub 安装：
+
+```bash
+agy plugin install https://github.com/yyykf/spellbook-skills
+```
+
+或在本地仓库目录校验并安装：
+
+```bash
+agy plugin validate .
+agy plugin install .
+agy plugin list
+```
+
+> 提示：如果本机开启了 Git `core.fsmonitor`，`agy plugin install .` 复制目录时可能会因 `.git/fsmonitor--daemon.ipc` socket 文件报错。先用 `git archive` 导出不含 `.git/` 的干净目录再安装（如 `mkdir -p /tmp/spellbook-skills && git archive HEAD | tar -x -C /tmp/spellbook-skills && agy plugin install /tmp/spellbook-skills`），或直接使用上方 GitHub URL 安装即可。
+
+Antigravity 会读取 `.antigravity-plugin/plugin.json`，自动加载全部共享 `skills/` 以及 `rules/AGENTS.md`（常驻 `.project_context/` 项目记忆库约定，天然抗 `/compact` 且子代理自动继承）。
+
+> 注：在这个多平台仓库上跑 `agy plugin validate .` 时，会提示两条针对根目录 `AGENTS.md`（仓库维护指南）与 `hooks/hooks.json`（Claude/Codex 钩子配置）的预期 warning，它们被 Antigravity 刻意忽略，不影响安装与运行。
+
 ## 安装到 GitHub Copilot CLI
 
-GitHub Copilot CLI 可以直接安装同一个远程 marketplace，并复用 Claude 兼容的 `.claude-plugin/plugin.json`，因此会同时加载 `skills/` 和 `agents/`。
+GitHub Copilot CLI 可以直接安装同一个远程 marketplace，并复用 `.claude-plugin/plugin.json` 加载 `skills/`。
 
 ```bash
 copilot plugin marketplace add yyykf/spellbook-skills
@@ -67,60 +91,16 @@ copilot plugin marketplace update spellbook-marketplace
 copilot plugin update spellbook-skills@spellbook-marketplace
 ```
 
-该插件会提供共享 skills，以及 `.claude-plugin/plugin.json` 中声明的 reviewer agents。
-
 ## 安装到 Codex
 
-先安装 Codex 插件市场和插件：
+安装 Codex 插件市场和插件：
 
 ```bash
 codex plugin marketplace add yyykf/spellbook-skills
 codex plugin add spellbook-skills@spellbook-marketplace
 ```
 
-Codex 可以通过插件系统加载本仓库的 skills，但自定义 reviewer agents 还不能随插件自动导入，需要额外安装为 Codex agent role TOML 文件。
-安装脚本只依赖 shell/PowerShell 加 `curl` 或 `Invoke-WebRequest`，不需要用户环境有 Python。
-
-项目级安装，推荐用于单个仓库：
-
-```bash
-script="$(mktemp)"
-trap 'rm -f "$script"' EXIT
-curl -fsSLo "$script" https://raw.githubusercontent.com/yyykf/spellbook-skills/main/scripts/install-codex-agents.sh
-bash "$script"
-```
-
-用户级安装，所有仓库可用：
-
-```bash
-script="$(mktemp)"
-trap 'rm -f "$script"' EXIT
-curl -fsSLo "$script" https://raw.githubusercontent.com/yyykf/spellbook-skills/main/scripts/install-codex-agents.sh
-bash "$script" --scope user
-```
-
-本地仓库执行：
-
-```bash
-./scripts/install-codex-agents.sh --scope project
-```
-
-Windows PowerShell：
-
-```powershell
-$script = Join-Path $env:TEMP "install-codex-agents.ps1"
-Invoke-WebRequest https://raw.githubusercontent.com/yyykf/spellbook-skills/main/scripts/install-codex-agents.ps1 -OutFile $script
-powershell -NoProfile -ExecutionPolicy Bypass -File $script -Scope project
-```
-
-Windows 本地仓库里也提供了 `scripts/install-codex-agents.cmd` 和 `scripts/install-codex-agents.bat`，它们只是很薄的 PowerShell wrapper。
-
-安装脚本会把带命名空间的 Codex roles 写到 `agents/spellbook`：
-
-- 项目级：`./.codex/agents/spellbook/*.toml`
-- 用户级：`${CODEX_HOME:-$HOME/.codex}/agents/spellbook/*.toml`
-
-默认不会覆盖已有文件；需要覆盖时使用 `--force` 或 `-Force`。
+无需再额外安装独立的 agent role：`simplify` 直接结合 `skills/simplify/references/` 下的内联审查清单调用 Codex 内置 `spawn_agent`。
 
 ## 安装到 Pi
 
@@ -138,11 +118,11 @@ pi install /path/to/spellbook-skills
 
 Pi 会加载 `package.json` 的 `pi` manifest 中声明的 `skills/` 目录与 `extensions/pi/project-context.ts` extension。后者会在会话启动与 compact 后注入 `.project_context/` 项目记忆库约定（详见下方 [Project Context Hook](#project-context-hook项目记忆库) 一节）。
 
-如果你之前在 `~/.pi/agent/settings.json` 的 `skills` 数组里手动指向过本仓库的本地 checkout，安装 package 后可以移除该条目。
+如果你之前在 `~/.pi/agent/settings.json` 的 `skills` 数组里手动指向过本仓库的本地 checkout，安装 package 后可以移除该条目。无需额外安装独立 Pi reviewer agents：`simplify` 直接使用内联清单配合内置子代理完成审查。
 
 ## 使用
 
-安装后，技能以插件名作为命名空间：
+安装后按宿主约定调用技能（如 Claude Code 使用带插件命名空间的 `/spellbook-skills:<skill-name>`，Antigravity 使用 `/<skill-name>`）：
 
 ```
 /spellbook-skills:<skill-name>
@@ -156,7 +136,7 @@ Pi 会加载 `package.json` 的 `pi` manifest 中声明的 `skills/` 目录与 `
 | `finishing-a-development-branch-lite` | 以构建/编译为完成门槛，按选项合并/PR/保留/丢弃并清理 worktree |
 | `reviewing-gitlab-mr-comments` | 使用 glab 查看 GitLab MR 评论，汇总反馈并给出清单或计划后再执行 |
 | `yapi-skill` | 免服务读写 YApi：搜索接口、获取接口详情，并从 OpenAPI 契约同步（upsert）单个接口文档（Python 标准库脚本直连，默认 dry-run） |
-| `simplify` | 四维并行审查变更代码（复用性、质量、效率、修复深度），自动修复发现的问题；Codex 可使用上面额外安装的带命名空间 reviewer agents |
+| `simplify` | 四维并行审查变更代码（复用性、质量、效率、修复深度），通过内联审查清单直接调度各平台内置子代理执行，并自动修复发现的问题 |
 | `ddd-best-practices` | DDD 架构最佳实践（Java/Spring Boot）— 分层决策、领域建模、代码模板、测试策略、审查清单与 MVC 渐进迁移 |
 | `test-driven-development` | 测试驱动开发：红-绿-重构纪律 + Kent Beck 的 Tidy First（结构/行为改动分离）与 Canon 测试清单；语言无关主体，附 Java/TS/Python/Go/Rust 各语言专属注意事项 |
 | `git-commit` | 基于真实 diff 准备 Git 提交：先读仓库规范，判断是否需要原子拆分，运行轻量校验，并生成 Conventional Commit；emoji 仅在 `--emoji` 时放到 `type(scope):` 之后 |
@@ -165,9 +145,10 @@ Pi 会加载 `package.json` 的 `pi` manifest 中声明的 `skills/` 目录与 `
 
 ## Project Context Hook（项目记忆库）
 
-**可选**的 SessionStart/SubagentStart hook，在主会话和子代理启动时注入框架无关的 `.project_context/`「项目记忆库」约定。它是增强能力，并非使用插件 skills 的必需步骤。
+**可选**的项目记忆库规则注入能力，在主会话和子代理中注入框架无关的 `.project_context/` 约定。它是增强能力，并非使用插件 skills 的必需步骤。
 
-- **Claude Code**：启用插件即自动生效，子代理启动也会注入，无需安装。
+- **Claude Code**：启用插件即自动通过 `hooks/hooks.json` 生效，子代理启动也会注入，无需安装。
+- **Antigravity**：启用插件即自动通过 `rules/AGENTS.md` 生效（常驻规则，天然抗 `/compact` 且子代理自动继承），无需额外安装或配置 hook。
 - **Codex 0.137.0+**：启用插件后自动加载插件内 `hooks/hooks.json`，子代理启动也会注入；首次需在 Codex 中跑一次 `/hooks` 信任该 hook。
 - **Pi**：随 package 自带 —— `extensions/pi/project-context.ts` extension 会在会话启动与 compact 后注入规则，主会话与子代理会话都生效；执行 `pi install` 即可，无需额外安装。
 - **Copilot / 旧 Codex fallback**：安装脚本默认只写 Copilot personal instructions；旧 Codex 或明确需要 `~/.codex/hooks.json` 固定安装时，显式选择 fallback target。无需 clone 仓库：
@@ -183,7 +164,7 @@ Pi 会加载 `package.json` 的 `pi` manifest 中声明的 `skills/` 目录与 `
 
   Windows 改用 `install-project-context-hook.ps1` 安装脚本（见下方完整指引）。若已 clone 仓库，也可跑 `python3 hooks/install.py install`；旧 Codex fallback 可先试 `python3 hooks/install.py install --target auto`，确认旧版本或明确固定写入时用 `--target codex-fallback`。走 Codex fallback 安装后同样需启动 Codex 跑一次 `/hooks` 信任该 hook。
 
-完整指引（安装 / 卸载、三平台差异、设计说明）见 [docs/project-context-hook.zh-CN.md](./docs/project-context-hook.zh-CN.md)。
+完整指引（安装 / 卸载、各平台差异、设计说明）见 [docs/project-context-hook.zh-CN.md](./docs/project-context-hook.zh-CN.md)。
 
 ## 路线图
 

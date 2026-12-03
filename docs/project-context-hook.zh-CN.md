@@ -12,6 +12,10 @@
 
 启用本插件即可。Claude Code 自动发现 `hooks/hooks.json`，在 `SessionStart`（`startup` / `clear` / `compact`）和 `SubagentStart` 时触发，无需任何配置。
 
+### Antigravity ✅ 自动生效（通过插件 `rules/AGENTS.md`）
+
+通过 `agy plugin install` 安装并启用插件即可。Antigravity 会把 `rules/AGENTS.md` 加载为插件级常驻规则（正文与 `hooks/project-context.md` 保持逐字节同步，由 `tests/test_manifests.py` 强制校验），天然抗 `/compact`，默认被子代理继承（`inheritCustomizations: true`），且完全不依赖 Python 或 Shell 脚本。
+
 ### Codex ✅ 自动生效（0.137.0+）
 
 安装并启用本插件即可。Codex 0.137.0+ 会自动发现插件包内的 `hooks/hooks.json`，并在 `SessionStart`（`startup` / `clear` / `compact`）和 `SubagentStart` 时触发。
@@ -79,7 +83,7 @@ Windows 本地 checkout 下，`scripts/install-project-context-hook.cmd` / `.bat
 
 `uninstall` 默认卸载全部，靠脚本路径 / marker 块精确移除自己加的部分，不碰他人配置；也可用 `--target copilot` / `--target codex-fallback` 只卸载其中一边。重复 `install` 幂等。
 
-> **改了规则要重新同步**：`project-context.md` 是单一真相源。Claude Code 每次会话实时读取，改了下次会话即生效；Codex 插件路径读取的是已安装插件缓存，需升级 / 重装插件后生效；Codex fallback 与 Copilot 拿到的是 `install` 时的副本，所以修改 `project-context.md` 后需**重跑安装脚本**才能同步。
+> **改了规则要重新同步**：`hooks/project-context.md` 是单一真相源。修改后需同步复制到 `rules/AGENTS.md`，并运行 `python3 tests/test_manifests.py` 校验一致。Claude Code 每次会话实时读取，改了下次会话即生效；Antigravity 与 Codex 插件路径读取的是已安装插件包，需升级 / 重装插件后生效；Codex fallback 与 Copilot 拿到的是 `install` 时的副本，所以修改 `project-context.md` 后需**重跑安装脚本**才能同步。
 
 > 依赖 Python 3。可用环境变量 `SPELLBOOK_HOME` / `CODEX_HOME` / `COPILOT_HOME` 覆盖路径（主要用于测试，见 `tests/test_install.py`）。
 
@@ -88,6 +92,7 @@ Windows 本地 checkout 下，`scripts/install-project-context-hook.cmd` / `.bat
 - **Codex 为什么通常不再需要手动 install**：实测（codex-cli 0.137.0，2026-06-08）Codex 会自动发现已安装、已启用插件包内的 `hooks/hooks.json`，并把它列为 `source=plugin`；首次状态为 `untrusted`，需 `/hooks` 信任一次。旧结论（codex-cli 0.136.0）已过期；扩平台时仍以目标机器实际行为为准。
 - **为什么显式配置 SubagentStart**：子代理使用独立生命周期事件，不依赖主会话的 SessionStart hook。这里把同一个脚本同时注册到两个事件，并让脚本返回匹配的 `hookSpecificOutput.hookEventName`，确保上下文注入到正确的会话范围。
 - **Copilot 为什么用 instructions 而非 hook**：Copilot 的 `sessionStart` hook 没有 compact 后重注入机制（只有 `preCompact`），压缩后规则会丢；而 `~/.copilot/copilot-instructions.md`（personal 级、优先级最高）作为持久指令注入，不受 compact 影响，更可靠。
+- **Antigravity 为什么用 `rules/AGENTS.md` 而非根 `hooks.json`**：Antigravity 的 `SessionStart` hook 既没有 `SubagentStart` 事件也没有 `compact` matcher，且静态命令在 macOS/Linux（`sh -c`）与 Windows（`cmd /c`）间存在跨平台兼容负担；插件级 `rules/AGENTS.md` 原生常驻、抗 compact、零脚本依赖且默认被子代理继承。
 - **Pi 为什么用 extension 而非 hooks.json**：Pi 没有 hook 机制，生命周期集成靠 TypeScript extension。`session_start` 对应 SessionStart（已对照 extension 事件表核实），`session_compact` 覆盖 `compact` matcher；两者在子代理会话同样触发（pi-subagents 每个子会话都会 bind extensions）。
 
 ## compact（上下文压缩）行为
@@ -95,6 +100,7 @@ Windows 本地 checkout 下，`scripts/install-project-context-hook.cmd` / `.bat
 | 平台 | compact 后是否保留规则 |
 |---|---|
 | Claude Code | ✅ hook matcher 含 `compact`，压缩后自动重注入 |
+| Antigravity | ✅ 通过插件 `rules/AGENTS.md` 常驻注入（不受 compact 影响），同时规避跨 OS 命令依赖 |
 | Codex | ✅ hook matcher 含 `compact`；源码支持 compact 后触发 SessionStart，发布前仍建议真实长会话 `/compact` 验证一次 |
 | Pi | ✅ `session_compact` 压缩后自动重注入 |
 | Copilot | ✅ 用 instructions（不受 compact 影响），已规避 hook 的 compact 缺陷 |
