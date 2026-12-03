@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "spellbook-skills",
+  "displayName": "Spellbook Skills",
+  "version": "0.10.0",
+  "description": "Personal skills library for daily engineering workflows (worktrees, branch finishing, simplify review, TDD, Git flow, YApi, Java DDD, and project context rules).",
+  "author": {
+    "name": "code4j",
+    "email": "code4j@code4j.site",
+    "url": "https://github.com/yyykf"
+  },
+  "homepage": "https://github.com/yyykf/spellbook-skills",
+  "repository": "https://github.com/yyykf/spellbook-skills",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "worktrees",
+    "workflow",
+    "antigravity",
+    "tdd",
+    "plugin"
+  ],
+  "logo": "assets/icon.svg",
+  "suggestedPrompts": [
+    "Use simplify to review my current git diff for reuse, quality, efficiency, and altitude",
+    "Use git-commit to inspect my changes and prepare clean Conventional Commits",
+    "Use agents-md-improver to audit this repository's AGENTS.md instructions"
+  ]
+}

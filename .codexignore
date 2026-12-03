@@ -2,6 +2,9 @@
 .github/
 .project_context/
 .claude/
+.antigravity-plugin/
+.tmp/
+rules/
 tests/
 extensions/
 __pycache__/

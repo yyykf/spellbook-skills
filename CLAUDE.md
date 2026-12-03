@@ -16,20 +16,23 @@ Personal skills library for daily engineering workflows, packaged for multiple c
 
 | Platform | Manifest | Version Strategy |
 |---|---|---|
-| Claude Code | `.claude-plugin/plugin.json` | Semver required; kept aligned with Codex manifest |
-| Codex | `.codex-plugin/plugin.json` | Semver required; kept aligned with Claude manifest |
-| Pi | `package.json` (`pi` manifest) | Semver required; kept aligned with Claude/Codex manifests |
+| Claude Code | `.claude-plugin/plugin.json` | Semver required; kept aligned across all manifests |
+| Antigravity | `.antigravity-plugin/plugin.json` | Semver required; kept aligned across all manifests |
+| Codex | `.codex-plugin/plugin.json` | Semver required; kept aligned across all manifests |
+| Pi | `package.json` (`pi` manifest) | Semver required; kept aligned across all manifests |
 
 ## Repository Layout
 
 ```
-skills/            All skills (one directory per skill, loaded via plugin.json "skills" field)
-agents/            Shared sub-agents (e.g. code-reuse-reviewer.md, loaded via "agents" field)
-extensions/pi/     Pi extension (project-context.ts — Pi's counterpart of hooks/hooks.json)
-scripts/           Tooling (bump-version.sh, install-*.sh installers)
-package.json       Pi package manifest ("pi" field: skills + extensions)
-.claude-plugin/    Claude Code plugin manifest + marketplace config
-.codex-plugin/     Codex plugin manifest
+skills/              All skills (one directory per skill, loaded across all hosts)
+rules/               Antigravity plugin rules (`rules/AGENTS.md`, kept in sync with `hooks/project-context.md`)
+hooks/               Claude Code / Codex SessionStart & SubagentStart hook + Copilot/fallback installer
+extensions/pi/       Pi extension (`project-context.ts` — Pi's counterpart of `hooks/hooks.json`)
+scripts/             Tooling (`bump-version.sh`, `install-project-context-hook.*`)
+package.json         Pi package manifest (`pi` field: skills + extensions)
+.claude-plugin/      Claude Code / Copilot CLI plugin manifest + marketplace config
+.antigravity-plugin/ Antigravity plugin manifest
+.codex-plugin/       Codex plugin manifest
 ```
 
 ## Skill Authoring
@@ -80,7 +83,8 @@ One-line summary.
 - **Add navigation hints for large files**: for references over 300 lines, note the line count and how to navigate (e.g. "use the lookup table at top")
 - **Large files need a TOC**: reference files over 300 lines must have a table of contents at the top
 - **Workflow uses Phase/Step structure**: action-oriented, not an encyclopedia
-- **Do not create `agents/` subdirectories inside skill directories**: shared agents go in the root `agents/` directory, not inside individual skills
+- **Keep specialist/reviewer checklists inside `skills/<name>/references/`**: do not add root `agents/` directories or per-host agent definition files — dispatch each host's built-in subagents with inline checklist references instead
+- **Keep `rules/AGENTS.md` synced with `hooks/project-context.md`**: whenever `hooks/project-context.md` changes, copy it to `rules/AGENTS.md` and run `python3 tests/test_manifests.py`
 
 ## Version Management
 

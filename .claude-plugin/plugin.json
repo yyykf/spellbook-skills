@@ -1,6 +1,6 @@
 {
   "name": "spellbook-skills",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Personal skills library for daily workflows (worktrees + branch finishing, compile-only)",
   "author": {
     "name": "code4j",
@@ -16,11 +16,5 @@
     "claude-code",
     "plugin"
   ],
-  "skills": "./skills",
-  "agents": [
-    "./agents/code-altitude-reviewer.md",
-    "./agents/code-efficiency-reviewer.md",
-    "./agents/code-quality-reviewer.md",
-    "./agents/code-reuse-reviewer.md"
-  ]
+  "skills": "./skills"
 }

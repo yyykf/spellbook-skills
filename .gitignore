@@ -9,3 +9,6 @@ skills/*-workspace/
 
 # yapi-skill sync previews
 .yapi-sync/
+
+# Local temporary archive (replaces direct deletion)
+.tmp/
